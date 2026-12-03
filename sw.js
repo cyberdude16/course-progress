@@ -1,7 +1,9 @@
-const CACHE = 'syllabus-shell-v1';
+const CACHE = 'syllabus-shell-v2';
 const SHELL = [
   '/',
   '/index.html',
+  '/app.css',
+  '/app.js',
   '/manifest.webmanifest',
   '/favicon.svg',
   '/icon-192.png',
@@ -35,6 +37,20 @@ self.addEventListener('fetch', function (event) {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.indexOf('/api/') === 0) return;
+
+  // App code and styles: network first so deploys show up immediately; cache is the offline fallback.
+  if (url.pathname === '/app.js' || url.pathname === '/app.css') {
+    event.respondWith(
+      fetch(request).then(function (response) {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then(function (cache) { cache.put(request, copy); });
+        }
+        return response;
+      }).catch(function () { return caches.match(request); })
+    );
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(

@@ -2,1649 +2,339 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Syllabus — course progress</title>
+<meta name="description" content="Track course topics and completion at a glance.">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#1F7A5B">
+<meta name="theme-color" content="#F5F7F6" id="theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Syllabus">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<style>
-  :root {
-    --bg: #F3F6F4;
-    --surface: #FFFFFF;
-    --ink: #14231D;
-    --muted: #66756E;
-    --faint: #9AA8A1;
-    --line: #DEE6E1;
-    --line-soft: #EFF3F0;
-    --accent: #1F7A5B;
-    --accent-deep: #14583F;
-    --accent-wash: #E7F3ED;
-    --track: #E8EDE9;
-    --danger: #B24A3F;
-    --warn: #B48533;
-    --pad-card: 16px 18px 14px;
-    --topic-h: 33px;
-    --gap: 8px;
-    --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
-    --mono: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
-  }
-
-  :root[data-theme="dark"] {
-    --bg: #0F1713;
-    --surface: #16211C;
-    --ink: #E7F0EA;
-    --muted: #9DB1A6;
-    --faint: #71867B;
-    --line: #2A3A32;
-    --line-soft: #22302A;
-    --accent: #49C794;
-    --accent-deep: #8BE3BC;
-    --accent-wash: #1D382C;
-    --track: #26362E;
-    --danger: #F08A7E;
-    --warn: #D6A94F;
-  }
-
-  :root.compact {
-    --pad-card: 10px 14px 8px;
-    --topic-h: 27px;
-    --gap: 5px;
-  }
-
-  * { box-sizing: border-box; }
-  [hidden] { display: none !important; }
-
-  html { -webkit-text-size-adjust: 100%; }
-
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font: 14px/1.5 var(--sans);
-    -webkit-font-smoothing: antialiased;
-  }
-
-  button, input { font: inherit; color: inherit; }
-  button { cursor: pointer; }
-
-  :focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-    border-radius: 4px;
-  }
-
-  .app {
-    max-width: 840px;
-    margin: 0 auto;
-    padding: 26px 20px 56px;
-  }
-
-  .topbar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .brand { display: flex; align-items: center; gap: 10px; }
-
-  .brand-mark {
-    width: 20px;
-    height: 20px;
-    border: 2px solid var(--accent);
-    border-radius: 50%;
-    position: relative;
-    flex: none;
-  }
-
-  .brand-mark::after {
-    content: "";
-    position: absolute;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--accent);
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-  }
-
-  .brand h1 {
-    margin: 0;
-    font-size: 17px;
-    font-weight: 650;
-    letter-spacing: -.025em;
-  }
-
-  .top-actions {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .sync {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11px;
-    color: var(--muted);
-    white-space: nowrap;
-  }
-
-  .sync i {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--faint);
-  }
-
-  .sync.synced i { background: var(--accent); }
-  .sync.saving i { background: var(--warn); }
-
-  .btn {
-    border: 1px solid transparent;
-    border-radius: 8px;
-    padding: 8px 14px;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.3;
-    white-space: nowrap;
-    transition: background .15s ease, border-color .15s ease, color .15s ease;
-  }
-
-  .btn-primary { background: var(--accent); color: #fff; }
-  :root[data-theme="dark"] .btn-primary { color: #0F1713; }
-  .btn-primary:hover { background: var(--accent-deep); }
-
-  .btn-quiet {
-    background: var(--surface);
-    border-color: var(--line);
-    color: var(--ink);
-  }
-
-  .btn-quiet:hover { border-color: var(--faint); }
-
-  .btn-mini {
-    background: var(--accent-wash);
-    color: var(--accent-deep);
-    padding: 6px 11px;
-    font-size: 12px;
-  }
-
-  .btn-mini:hover { background: var(--accent); color: #fff; }
-  :root[data-theme="dark"] .btn-mini:hover { color: #0F1713; }
-
-  .icon-btn {
-    width: 26px;
-    height: 26px;
-    flex: none;
-    display: grid;
-    place-items: center;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--faint);
-    padding: 0;
-  }
-
-  .icon-btn svg { width: 15px; height: 15px; }
-  .icon-btn:hover { background: var(--line-soft); color: var(--ink); }
-  .icon-btn.danger:hover { background: var(--accent-wash); color: var(--danger); }
-  .icon-btn.on { color: var(--accent); }
-
-  .eyebrow {
-    margin: 0;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: .16em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-
-  .overview {
-    display: flex;
-    align-items: center;
-    gap: 30px;
-    padding: 22px 0 24px;
-    margin-bottom: 14px;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .dial { position: relative; width: 148px; height: 148px; flex: none; }
-  .dial svg { width: 100%; height: 100%; display: block; }
-
-  .dial-track { fill: none; stroke: var(--track); stroke-width: 9; }
-  .dial-fill {
-    fill: none;
-    stroke: var(--accent);
-    stroke-width: 9;
-    stroke-linecap: round;
-    transition: stroke-dashoffset .4s cubic-bezier(.2, .8, .2, 1), opacity .2s ease;
-  }
-
-  .tick { stroke: #D3DDD7; stroke-width: 1; }
-  .tick.major { stroke: #A8B9B0; stroke-width: 1.5; }
-  :root[data-theme="dark"] .tick { stroke: #33463C; }
-  :root[data-theme="dark"] .tick.major { stroke: #567064; }
-
-  .dial-center {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .dial-value {
-    font: 600 38px/1 var(--mono);
-    letter-spacing: -.06em;
-    color: var(--ink);
-  }
-
-  .dial-label {
-    margin-top: 5px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: .15em;
-    text-transform: uppercase;
-    color: var(--faint);
-  }
-
-  .overview-copy { min-width: 0; }
-
-  .overview-stat {
-    margin: 8px 0 4px;
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -.025em;
-    line-height: 1.25;
-  }
-
-  .overview-sub { margin: 0; font-size: 13px; color: var(--muted); }
-
-  .section-head {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 18px 0 10px;
-  }
-
-  .section-head h2 {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 650;
-    letter-spacing: -.015em;
-  }
-
-  .count-pill {
-    font: 600 11px/1 var(--mono);
-    color: var(--accent-deep);
-    background: var(--accent-wash);
-    border-radius: 99px;
-    padding: 5px 8px;
-  }
-
-  .spacer { flex: 1; }
-
-  .link-btn {
-    border: 0;
-    background: none;
-    padding: 4px 2px;
-    font-size: 12px;
-    color: var(--muted);
-    text-decoration: underline;
-    text-decoration-color: var(--line);
-    text-underline-offset: 3px;
-  }
-
-  .link-btn:hover { color: var(--accent-deep); text-decoration-color: currentColor; }
-
-  .toolbar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 12px;
-    flex-wrap: wrap;
-  }
-
-  .text-input {
-    flex: 1;
-    min-width: 0;
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    padding: 8px 10px;
-    background: var(--surface);
-    font-size: 13px;
-  }
-
-  .text-input::placeholder { color: var(--faint); }
-
-  .text-input:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-wash);
-  }
-
-  .search { min-width: 180px; }
-
-  .filters {
-    display: inline-flex;
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    overflow: hidden;
-    background: var(--surface);
-  }
-
-  .filters button {
-    border: 0;
-    background: transparent;
-    padding: 7px 10px;
-    font-size: 12px;
-    color: var(--muted);
-  }
-
-  .filters button + button { border-left: 1px solid var(--line); }
-  .filters button.active { background: var(--accent-wash); color: var(--accent-deep); font-weight: 600; }
-
-  .new-course {
-    display: flex;
-    gap: 8px;
-    padding: 12px;
-    margin-bottom: 12px;
-    background: var(--surface);
-    border: 1px solid var(--accent);
-    border-radius: 10px;
-  }
-
-  .course {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: var(--pad-card);
-    margin-bottom: 12px;
-    box-shadow: 0 1px 2px rgba(20, 35, 29, .04), 0 8px 24px rgba(20, 35, 29, .03);
-  }
-
-  :root[data-theme="dark"] .course { box-shadow: none; }
-
-  .course-head {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .collapse svg { transition: transform .15s ease; }
-  .course.collapsed .collapse svg { transform: rotate(-90deg); }
-
-  .course-title {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    font-size: 15px;
-    font-weight: 650;
-    letter-spacing: -.015em;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .rename-input {
-    flex: 1;
-    min-width: 0;
-    border: 1px solid var(--accent);
-    border-radius: 6px;
-    padding: 3px 7px;
-    background: var(--surface);
-    font-size: 15px;
-    font-weight: 650;
-  }
-
-  .rename-input:focus { outline: none; box-shadow: 0 0 0 3px var(--accent-wash); }
-
-  .count {
-    font: 12px/1 var(--mono);
-    color: var(--muted);
-    white-space: nowrap;
-  }
-
-  .mini-ring {
-    position: relative;
-    width: 40px;
-    height: 40px;
-    flex: none;
-    display: grid;
-    place-items: center;
-  }
-
-  .mini-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .mini-track { fill: none; stroke: var(--track); stroke-width: 4; }
-  .mini-fill { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; }
-
-  .mini-value {
-    position: relative;
-    font: 600 10px/1 var(--mono);
-    letter-spacing: -.04em;
-    color: var(--accent-deep);
-  }
-
-  .course-body { margin-top: var(--gap); }
-
-  .topics { list-style: none; margin: 0; padding: 0; }
-
-  .topic {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    min-height: var(--topic-h);
-    border-top: 1px solid var(--line-soft);
-  }
-
-  .topic:first-child { border-top: 0; }
-
-  .topic label {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex: 1;
-    min-width: 0;
-    cursor: pointer;
-    padding: 4px 0;
-  }
-
-  .topic input[type="checkbox"] {
-    appearance: none;
-    -webkit-appearance: none;
-    width: 18px;
-    height: 18px;
-    flex: none;
-    margin: 0;
-    border: 1.5px solid #B7C6BE;
-    border-radius: 5px;
-    background: var(--surface);
-    position: relative;
-    cursor: pointer;
-    transition: background .12s ease, border-color .12s ease;
-  }
-
-  :root[data-theme="dark"] .topic input[type="checkbox"] { border-color: #587468; }
-
-  .topic input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
-
-  .topic input[type="checkbox"]:checked::after {
-    content: "";
-    position: absolute;
-    left: 5px;
-    top: 2px;
-    width: 5px;
-    height: 9px;
-    border: solid var(--surface);
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
-  }
-
-  .topic input[type="checkbox"]:focus-visible { outline-offset: 3px; }
-
-  .topic-text {
-    font-size: 13.5px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .topic.is-done .topic-text {
-    color: var(--faint);
-    text-decoration: line-through;
-    text-decoration-color: var(--faint);
-  }
-
-  .topic-actions { display: flex; align-items: center; gap: 2px; opacity: 0; }
-  .course:hover .topic-actions, .topic:focus-within .topic-actions { opacity: 1; }
-  .topic-actions .icon-btn { width: 22px; height: 22px; }
-  .topic-actions .icon-btn svg { width: 13px; height: 13px; }
-
-  .bulk-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 6px;
-  }
-
-  .no-topics { margin: 0 0 2px; font-size: 13px; color: var(--faint); }
-
-  .add-topic {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 6px;
-  }
-
-  .add-topic .text-input {
-    border: 0;
-    border-bottom: 1px dashed var(--line);
-    border-radius: 0;
-    padding: 6px 2px;
-  }
-
-  .add-topic .text-input:focus { box-shadow: none; border-bottom-color: var(--accent); }
-
-  .empty, .no-matches {
-    border: 1px dashed var(--line);
-    border-radius: 12px;
-    padding: 30px 20px;
-    text-align: center;
-    background: rgba(255, 255, 255, .5);
-  }
-
-  :root[data-theme="dark"] .empty, :root[data-theme="dark"] .no-matches { background: rgba(255, 255, 255, .02); }
-
-  .empty h3, .no-matches h3 { margin: 0 0 6px; font-size: 15px; font-weight: 650; }
-  .empty p, .no-matches p { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
-
-  .footer {
-    margin-top: 24px;
-    font-size: 11.5px;
-    color: var(--faint);
-    text-align: center;
-  }
-
-  .kbd {
-    font: 600 10px/1 var(--mono);
-    border: 1px solid var(--line);
-    border-bottom-width: 2px;
-    border-radius: 4px;
-    padding: 2px 4px;
-    color: var(--muted);
-  }
-
-  .toast {
-    position: fixed;
-    left: 50%;
-    bottom: 24px;
-    transform: translate(-50%, 12px);
-    background: var(--ink);
-    color: var(--bg);
-    font-size: 12.5px;
-    padding: 9px 15px;
-    border-radius: 99px;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity .2s ease, transform .2s ease;
-    z-index: 10;
-  }
-
-  .toast.show { opacity: 1; transform: translate(-50%, 0); }
-
-  @media (hover: none) {
-    .topic-actions { opacity: 1; }
-  }
-
-  @media (max-width: 600px) {
-    .app { padding: 20px 14px 48px; }
-    .overview { gap: 18px; }
-    .dial { width: 118px; height: 118px; }
-    .dial-value { font-size: 31px; }
-    .overview-stat { font-size: 18px; }
-    .sync span { display: none; }
-    .course-head { flex-wrap: wrap; }
-    .mini-ring { width: 34px; height: 34px; }
-    .footer .kbd { display: none; }
-  }
-
-  .auth-gate {
-    position: fixed;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    padding: 20px;
-    overflow: auto;
-    background: var(--bg);
-    z-index: 40;
-  }
-
-  .gate-card {
-    width: min(400px, 100%);
-    padding: 26px;
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    background: var(--surface);
-    box-shadow: 0 18px 50px rgba(8, 24, 17, .14);
-  }
-
-  .gate-brand { margin-bottom: 22px; }
-  .gate-brand h1 { font-size: 16px; }
-  .gate-card h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -.03em; }
-  .gate-card > p { margin: 0 0 18px; color: var(--muted); font-size: 13.5px; }
-  .gate-form .btn { width: 100%; margin-top: 4px; padding: 10px 14px; }
-  .gate-form .btn:disabled { opacity: .65; cursor: wait; }
-  .gate-status { min-height: 20px; margin: 12px 0 0 !important; font-size: 12.5px !important; color: var(--muted) !important; }
-  .gate-status.ok { color: var(--accent-deep) !important; }
-  .gate-status.error { color: var(--danger) !important; }
-  .gate-retry { margin-top: 10px; }
-  .gate-note { margin: 18px 0 0 !important; padding-top: 14px; border-top: 1px solid var(--line-soft); font-size: 11.5px !important; color: var(--faint) !important; }
-
-  .modal {
-    position: fixed;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    padding: 16px;
-    background: rgba(10, 22, 17, .45);
-    z-index: 20;
-  }
-
-  .modal-card {
-    position: relative;
-    width: min(420px, 100%);
-    max-height: 90vh;
-    overflow: auto;
-    padding: 22px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: var(--surface);
-    box-shadow: 0 18px 50px rgba(8, 24, 17, .22);
-  }
-
-  .modal-card h2 { margin: 0 0 6px; font-size: 17px; }
-  .modal-card > div > p { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
-  .modal-close { position: absolute; top: 10px; right: 10px; font-size: 18px; line-height: 1; }
-
-  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
-  .field label { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-  .field input { width: 100%; }
-  .field.check { flex-direction: row; align-items: center; gap: 9px; }
-  .field.check input { width: auto; }
-  .field.check label { letter-spacing: 0; text-transform: none; font-size: 13px; color: var(--ink); }
-  .signout { margin-top: 14px; }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { transition: none !important; animation: none !important; }
-  }
-</style>
+<script>
+  /* Apply the saved theme before first paint to avoid a flash. */
+  (function () {
+    try {
+      var p = JSON.parse(localStorage.getItem('syllabus.prefs.v1') || '{}');
+      var t = p.theme === 'dark' || p.theme === 'light' ? p.theme
+        : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = t;
+      if (p.density === 'compact') document.documentElement.classList.add('compact');
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="/app.css">
 </head>
 <body>
-<div id="auth-gate" class="auth-gate">
-  <div class="gate-card">
-    <div class="brand gate-brand">
-      <span class="brand-mark" aria-hidden="true"></span>
-      <h1>Syllabus</h1>
-    </div>
-    <h2>Sign in to continue</h2>
-    <p id="gate-copy">Checking your session…</p>
-    <form id="gate-form" class="gate-form" hidden>
-      <div class="field">
-        <label for="gate-email">Email</label>
-        <input id="gate-email" class="text-input" type="email" required autocomplete="email">
+<a class="skip-link" href="#main">Skip to courses</a>
+
+<!-- ================= Sign-in gate ================= -->
+<div id="auth-gate" class="gate">
+  <div class="gate-panel">
+    <section class="gate-intro" aria-label="About Syllabus">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">Syllabus</span>
       </div>
-      <button type="submit" id="gate-submit" class="btn btn-primary">Send sign-in link</button>
-    </form>
-    <p id="gate-status" class="gate-status" role="status" aria-live="polite"></p>
-    <button type="button" id="gate-retry" class="btn btn-quiet gate-retry" hidden>Retry connection</button>
-    <p class="gate-note">Only approved emails can sign in.</p>
+      <h1>Know exactly where you are in every course.</h1>
+      <ul class="gate-benefits">
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>
+          <span><strong>Tick off topics</strong>See progress per course and overall.</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.5 13 3.5 3.5 0 0 0 6 19z"/></svg>
+          <span><strong>Synced everywhere</strong>Pick up on any device, even offline.</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <span><strong>Daily nudges</strong>An email reminder when topics are still pending.</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="gate-main">
+      <div id="gate-checking" class="gate-step gate-checking" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Checking your session…</span>
+      </div>
+
+      <div id="gate-signin" class="gate-step" hidden>
+        <h2 id="gate-title">Sign in</h2>
+        <p>Enter your email and we’ll send you a secure sign-in link. No password needed.</p>
+        <div id="gate-alert" class="alert" role="alert" hidden></div>
+        <form id="gate-form" novalidate>
+          <div class="field">
+            <label class="field-label" for="gate-email">Email address</label>
+            <input id="gate-email" class="input" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" aria-describedby="gate-email-error" required>
+            <p id="gate-email-error" class="field-error"></p>
+          </div>
+          <button type="submit" id="gate-submit" class="btn btn-primary btn-block">Email me a sign-in link</button>
+        </form>
+        <button type="button" id="gate-retry" class="btn btn-secondary btn-block" style="margin-top:10px" hidden>Try again</button>
+        <p class="gate-note">Access is limited to approved email addresses.</p>
+      </div>
+
+      <div id="gate-sent" class="gate-step" hidden>
+        <div class="sent-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 6L2 7"/></svg>
+        </div>
+        <h2 id="gate-sent-title" tabindex="-1">Check your inbox</h2>
+        <p>If <span id="gate-sent-email" class="sent-email"></span> is approved, a sign-in link is on its way. It expires in 10 minutes.</p>
+        <div class="sent-tips">
+          <strong>Don’t see it?</strong>
+          <ul>
+            <li>Check your spam or promotions folder.</li>
+            <li>Make sure the address above is spelled correctly.</li>
+          </ul>
+        </div>
+        <div class="sent-actions">
+          <button type="button" id="gate-resend" class="btn btn-secondary btn-block">Resend link</button>
+          <button type="button" id="gate-change" class="link-btn">Use a different email</button>
+        </div>
+      </div>
+    </section>
   </div>
 </div>
 
-<div id="app-shell" class="app" hidden>
+<!-- ================= App ================= -->
+<div id="app-shell" hidden>
   <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true"></span>
-      <h1>Syllabus</h1>
-    </div>
-    <div class="top-actions">
-      <span id="sync-status" class="sync offline" title="Local storage only"><i></i><span>Offline</span></span>
-      <button type="button" id="theme-btn" class="icon-btn" aria-label="Switch to dark mode" title="Dark mode"></button>
-      <button type="button" id="density-btn" class="icon-btn" aria-label="Use compact layout" title="Compact layout"></button>
-      <button type="button" id="new-course-btn" class="btn btn-primary">+ New course</button>
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">Syllabus</span>
+      </div>
+      <div class="topbar-actions">
+        <span id="sync-status" class="sync" role="status" aria-live="polite"><i aria-hidden="true"></i><span class="sync-label">Offline</span></span>
+        <button type="button" id="new-course-btn" class="btn btn-primary" aria-keyshortcuts="n" title="New course (N)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="new-course-label">New course</span>
+          <span class="sr-only">New course</span>
+        </button>
+        <button type="button" id="menu-btn" class="avatar-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Account and settings"><span id="avatar-initial" aria-hidden="true">·</span></button>
+      </div>
     </div>
   </header>
 
-  <section class="overview" aria-labelledby="overview-title">
-    <div class="dial">
-      <svg viewBox="0 0 160 160" aria-hidden="true">
-        <g id="dial-ticks"></g>
-        <circle class="dial-track" cx="80" cy="80" r="58"></circle>
-        <circle id="dial-fill" class="dial-fill" cx="80" cy="80" r="58" transform="rotate(-90 80 80)"></circle>
-      </svg>
-      <div class="dial-center">
-        <span id="overall-pct" class="dial-value">0%</span>
-        <span class="dial-label">complete</span>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Progress summary">
+      <section class="card overview" aria-labelledby="overview-title">
+        <div class="overview-top">
+          <div class="dial" role="img" id="dial" aria-label="0% complete">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="dial-track" cx="60" cy="60" r="50"></circle>
+              <circle id="dial-fill" class="dial-fill" cx="60" cy="60" r="50" transform="rotate(-90 60 60)"></circle>
+            </svg>
+            <div class="dial-center" aria-hidden="true"><span class="dial-value"><span id="overall-pct">0</span><small>%</small></span></div>
+          </div>
+          <div>
+            <p id="overview-title" class="eyebrow">Overall progress</p>
+            <p id="overview-headline" class="overview-headline">0 of 0 topics done</p>
+          </div>
+        </div>
+        <dl class="stats">
+          <div class="stat"><dt>Done</dt><dd id="stat-done">0</dd></div>
+          <div class="stat"><dt>Left</dt><dd id="stat-left">0</dd></div>
+          <div class="stat"><dt>Courses</dt><dd id="stat-courses">0/0</dd></div>
+        </dl>
+        <p id="overview-message" class="overview-message">Create a course to begin.</p>
+      </section>
+
+      <section class="card upnext" aria-labelledby="upnext-title">
+        <div class="upnext-head">
+          <h2 id="upnext-title">Up next</h2>
+          <span id="upnext-count" class="eyebrow"></span>
+        </div>
+        <ul id="upnext-list" class="upnext-list"></ul>
+        <p id="upnext-empty" class="upnext-empty" hidden></p>
+      </section>
+
+      <section class="shortcuts" aria-label="Keyboard shortcuts">
+        <p class="eyebrow">Shortcuts</p>
+        <ul>
+          <li><span>New course</span><span class="kbd">N</span></li>
+          <li><span>Search</span><span class="kbd">/</span></li>
+          <li><span>Undo last change</span><span><span class="kbd">Ctrl</span> <span class="kbd">Z</span></span></li>
+        </ul>
+      </section>
+    </aside>
+
+    <main id="main" class="main" tabindex="-1">
+      <div class="main-head">
+        <h2>Courses</h2>
+        <span id="course-count" class="count-badge">0</span>
+        <button type="button" id="toggle-all" class="btn btn-ghost btn-sm">Collapse all</button>
+      </div>
+
+      <div class="toolbar" id="toolbar">
+        <div class="search" role="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <label for="search" class="sr-only">Search courses and topics</label>
+          <input id="search" class="input" type="search" placeholder="Search courses and topics" autocomplete="off" aria-keyshortcuts="/">
+          <span class="search-tail">
+            <button type="button" id="search-clear" class="icon-btn" aria-label="Clear search" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <span class="kbd" id="search-kbd" aria-hidden="true">/</span>
+          </span>
+        </div>
+        <div class="segmented" role="group" aria-label="Show topics">
+          <button type="button" data-filter="all" aria-pressed="true">All <span class="seg-count" id="count-all">0</span></button>
+          <button type="button" data-filter="todo" aria-pressed="false">To do <span class="seg-count" id="count-todo">0</span></button>
+          <button type="button" data-filter="done" aria-pressed="false">Done <span class="seg-count" id="count-done">0</span></button>
+        </div>
+      </div>
+
+      <div id="course-list" class="course-list"></div>
+
+      <div id="empty" class="empty-state" hidden>
+        <div class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+        </div>
+        <h3>Start tracking your first course</h3>
+        <p>Break a course into topics, then tick them off as you study. Your progress is saved and synced automatically.</p>
+        <ol class="steps">
+          <li><b>1</b>Create a course</li>
+          <li><b>2</b>List its topics</li>
+          <li><b>3</b>Tick them off</li>
+        </ol>
+        <button type="button" id="empty-new" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Create a course
+        </button>
+      </div>
+
+      <div id="no-matches" class="empty-state" hidden>
+        <div class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        </div>
+        <h3 id="no-matches-title">No matching topics</h3>
+        <p id="no-matches-copy">Try a different search or show all topics.</p>
+        <button type="button" id="clear-filters" class="btn btn-secondary">Clear search and filters</button>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ================= Popover menu ================= -->
+<div id="menu" class="menu" role="menu" hidden></div>
+
+<!-- ================= New course dialog ================= -->
+<dialog id="new-course-dialog" class="dialog" aria-labelledby="new-course-title">
+  <form id="new-course-form" class="dialog-inner" method="dialog" novalidate>
+    <div class="dialog-head">
+      <div>
+        <h2 id="new-course-title">New course</h2>
+        <p>You can add or edit topics at any time.</p>
+      </div>
+      <button type="button" class="icon-btn" data-close aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div class="field">
+        <label class="field-label" for="new-course-name">Course name</label>
+        <input id="new-course-name" class="input" type="text" maxlength="100" autocomplete="off" placeholder="e.g. Linear Algebra" aria-describedby="new-course-error" required>
+        <p id="new-course-error" class="field-error"></p>
+      </div>
+      <div class="field">
+        <label class="field-label" for="new-course-topics">Topics <span class="optional">(optional)</span></label>
+        <textarea id="new-course-topics" class="input" rows="5" placeholder="Vectors and spaces&#10;Matrix multiplication&#10;Determinants" aria-describedby="new-course-topics-hint"></textarea>
+        <p id="new-course-topics-hint" class="field-hint">One topic per line. Paste straight from your syllabus.</p>
       </div>
     </div>
-    <div class="overview-copy">
-      <p id="overview-title" class="eyebrow">Overall progress</p>
-      <p id="overall-count" class="overview-stat">0 of 0 topics done</p>
-      <p id="overview-meta" class="overview-sub">Add a course to begin.</p>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+      <button type="submit" class="btn btn-primary" id="new-course-submit">Create course</button>
     </div>
-  </section>
-
-  <div class="section-head">
-    <h2>Courses</h2>
-    <span id="course-count" class="count-pill">0</span>
-    <span class="spacer"></span>
-    <button type="button" id="export-btn" class="link-btn">Export</button>
-    <button type="button" id="import-btn" class="link-btn">Import</button>
-    <button type="button" id="install-btn" class="link-btn" hidden>Install app</button>
-    <button type="button" id="account-btn" class="link-btn">Account</button>
-    <input type="file" id="import-file" accept=".json,application/json" hidden>
-  </div>
-
-  <div class="toolbar">
-    <input id="search" class="text-input search" type="search" placeholder="Search courses and topics  /" aria-label="Search courses and topics" autocomplete="off">
-    <div class="filters" role="group" aria-label="Filter topics">
-      <button type="button" data-filter="all" class="active">All</button>
-      <button type="button" data-filter="todo">To do</button>
-      <button type="button" data-filter="done">Done</button>
-    </div>
-    <button type="button" id="expand-all" class="link-btn">Expand all</button>
-    <button type="button" id="collapse-all" class="link-btn">Collapse all</button>
-  </div>
-
-  <form id="new-course-form" class="new-course" hidden>
-    <input id="new-course-input" class="text-input" type="text" maxlength="100" placeholder="Course name" aria-label="Course name" autocomplete="off" required>
-    <button type="submit" class="btn btn-primary">Add course</button>
-    <button type="button" id="new-course-cancel" class="btn btn-quiet">Cancel</button>
   </form>
+</dialog>
 
-  <div id="course-list" class="course-list"></div>
+<!-- ================= Account dialog ================= -->
+<dialog id="account-dialog" class="dialog" aria-labelledby="account-title">
+  <form id="settings-form" class="dialog-inner" novalidate>
+    <div class="dialog-head">
+      <div>
+        <h2 id="account-title">Account &amp; reminders</h2>
+      </div>
+      <button type="button" class="icon-btn" data-close aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div class="account-card">
+        <span class="avatar-btn" aria-hidden="true" id="account-avatar">·</span>
+        <div><strong>Signed in</strong><span id="account-email-label"></span></div>
+      </div>
 
-  <div id="empty" class="empty" hidden>
-    <h3>No courses yet</h3>
-    <p>Add a course, list its topics, then tick them off as you finish.</p>
-    <button type="button" id="empty-new" class="btn btn-primary">+ Add your first course</button>
-  </div>
+      <h3 class="section-title">Daily reminder</h3>
+      <div id="settings-alert" class="alert alert-error" role="alert" hidden></div>
+      <fieldset id="settings-fieldset" disabled>
+        <label class="switch-row" for="reminder-enabled">
+          <span class="switch-copy"><strong>Email me a reminder</strong>Sent once a day, only when you still have topics to do.</span>
+          <input id="reminder-enabled" class="switch" type="checkbox" role="switch">
+        </label>
+        <div id="reminder-fields">
+          <div class="field">
+            <label class="field-label" for="reminder-email">Send to</label>
+            <input id="reminder-email" class="input" type="email" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label class="field-label" for="reminder-subject">Subject line</label>
+            <input id="reminder-subject" class="input" type="text" maxlength="120" required>
+          </div>
+          <div class="field-grid">
+            <div class="field">
+              <label class="field-label" for="reminder-time">Time</label>
+              <input id="reminder-time" class="input" type="time" required>
+            </div>
+            <div class="field">
+              <label class="field-label" for="reminder-timezone">Timezone</label>
+              <input id="reminder-timezone" class="input" type="text" list="timezone-list" autocomplete="off" spellcheck="false" required>
+              <datalist id="timezone-list"></datalist>
+            </div>
+          </div>
+          <p class="field-hint" style="margin:-6px 0 16px">
+            <button type="button" id="detect-timezone" class="link-btn">Use this device’s timezone</button>
+            <span id="detected-timezone"></span>
+          </p>
+        </div>
+      </fieldset>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" id="signout-btn" class="btn btn-danger-ghost">Sign out</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+      <button type="submit" id="settings-save" class="btn btn-primary" disabled>Save changes</button>
+    </div>
+  </form>
+</dialog>
 
-  <div id="no-matches" class="no-matches" hidden>
-    <h3>No matches</h3>
-    <p>Try another search or switch the filter.</p>
-  </div>
+<!-- ================= Confirm dialog ================= -->
+<dialog id="confirm-dialog" class="dialog dialog-sm" aria-labelledby="confirm-title" aria-describedby="confirm-copy">
+  <form method="dialog" class="dialog-inner">
+    <div class="confirm-body">
+      <h2 id="confirm-title">Are you sure?</h2>
+      <p id="confirm-copy"></p>
+    </div>
+    <div class="dialog-foot">
+      <button type="submit" value="cancel" class="btn btn-ghost" id="confirm-cancel">Cancel</button>
+      <button type="submit" value="ok" class="btn btn-primary" id="confirm-ok">Confirm</button>
+    </div>
+  </form>
+</dialog>
 
-  <footer class="footer">
-    Synced to Vercel · <span class="kbd">n</span> new course · <span class="kbd">/</span> search · Export for backup
-  </footer>
+<input type="file" id="import-file" accept=".json,application/json" hidden>
+
+<div id="toast" class="toast" role="status" aria-live="polite">
+  <span id="toast-msg" class="toast-msg"></span>
+  <button type="button" id="toast-action" class="toast-action" hidden></button>
 </div>
 
-<div id="account-modal" class="modal" hidden>
-  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="account-title">
-    <button type="button" id="account-close" class="icon-btn modal-close" aria-label="Close account panel">×</button>
-    <div id="auth-signin">
-      <h2 id="account-title">Sign in</h2>
-      <p>Enter your email and we’ll send a sign-in link. An account enables cloud sync and daily reminders.</p>
-      <form id="auth-form">
-        <div class="field">
-          <label for="auth-email">Email</label>
-          <input id="auth-email" class="text-input" type="email" required autocomplete="email">
-        </div>
-        <button type="submit" class="btn btn-primary">Send sign-in link</button>
-      </form>
-    </div>
-    <div id="auth-settings" hidden>
-      <h2>Your account</h2>
-      <p id="account-email-label"></p>
-      <form id="settings-form">
-        <div class="field check">
-          <input id="reminder-enabled" type="checkbox">
-          <label for="reminder-enabled">Daily reminder email</label>
-        </div>
-        <div class="field">
-          <label for="reminder-email">Send reminder to</label>
-          <input id="reminder-email" class="text-input" type="email" required>
-        </div>
-        <div class="field">
-          <label for="reminder-subject">Email subject</label>
-          <input id="reminder-subject" class="text-input" type="text" maxlength="120" required>
-        </div>
-        <div class="field">
-          <label for="reminder-time">Reminder time</label>
-          <input id="reminder-time" class="text-input" type="time" required>
-        </div>
-        <div class="field">
-          <label for="reminder-timezone">Timezone</label>
-          <input id="reminder-timezone" class="text-input" type="text" required autocomplete="off">
-        </div>
-        <button type="submit" class="btn btn-primary">Save settings</button>
-      </form>
-      <button type="button" id="signout-btn" class="link-btn signout">Sign out</button>
-    </div>
-  </div>
-</div>
-
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-<script>
-(function () {
-  'use strict';
-
-  const KEY = 'syllabus.courses.v1';
-  const TIME_KEY = 'syllabus.updatedAt.v1';
-  const PREFS_KEY = 'syllabus.prefs.v1';
-  const CIRC = 2 * Math.PI * 58;
-  const MINI_CIRC = 2 * Math.PI * 17;
-  const SVG_NS = 'http://www.w3.org/2000/svg';
-
-  const list = document.getElementById('course-list');
-  const dialFill = document.getElementById('dial-fill');
-  const newForm = document.getElementById('new-course-form');
-  const newInput = document.getElementById('new-course-input');
-  const importFile = document.getElementById('import-file');
-  const search = document.getElementById('search');
-  const syncEl = document.getElementById('sync-status');
-  const accountBtn = document.getElementById('account-btn');
-  const accountModal = document.getElementById('account-modal');
-  const authSignin = document.getElementById('auth-signin');
-  const authSettings = document.getElementById('auth-settings');
-  const appShell = document.getElementById('app-shell');
-  const authGate = document.getElementById('auth-gate');
-  const gateForm = document.getElementById('gate-form');
-  const gateCopy = document.getElementById('gate-copy');
-  const gateStatus = document.getElementById('gate-status');
-  const gateRetry = document.getElementById('gate-retry');
-  const gateEmail = document.getElementById('gate-email');
-  const gateSubmit = document.getElementById('gate-submit');
-
-  const ICONS = {
-    pencil: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l.6-3.1 6.5-6.5 2.5 2.5-6.5 6.5L3 13z"/><path d="M9.6 3.9l2.5 2.5"/></svg>',
-    cross: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>',
-    chevron: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>',
-    up: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg>',
-    down: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>',
-    sun: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M13 3l-1 1M4 12l-1 1"/></svg>',
-    moon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 10.5A5.5 5.5 0 0 1 5.5 2.5a5.5 5.5 0 1 0 8 8z"/></svg>',
-    rows: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="3" width="12" height="3" rx="1"/><rect x="2" y="9" width="12" height="3" rx="1"/></svg>',
-    wide: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="4" width="12" height="8" rx="1"/></svg>'
-  };
-
-  let courses = loadCourses();
-  let prefs = loadPrefs();
-  let state = { updatedAt: Number(localStorage.getItem(TIME_KEY)) || 0 };
-  let sessionEmail = '';
-  let authNotice = '';
-  let saveTimer;
-  let pushing = false;
-  let toastTimer;
-
-  function uid() {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-    return 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
-  }
-
-  function esc(value) {
-    return String(value).replace(/[&<>"']/g, function (ch) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
-    });
-  }
-
-  function normalize(data) {
-    const source = Array.isArray(data) ? data : (data && Array.isArray(data.courses) ? data.courses : []);
-    return source.map(function (course) {
-      const topics = Array.isArray(course.topics) ? course.topics : [];
-      return {
-        id: uid(),
-        title: String(course.title || 'Untitled course').slice(0, 100),
-        collapsed: Boolean(course.collapsed),
-        topics: topics.map(function (topic) {
-          return {
-            id: uid(),
-            title: String(topic.title || 'Untitled topic').slice(0, 120),
-            done: Boolean(topic.done)
-          };
-        })
-      };
-    });
-  }
-
-  function loadCourses() {
-    try {
-      const raw = localStorage.getItem(KEY);
-      return raw ? normalize(JSON.parse(raw)) : [];
-    } catch (error) {
-      return [];
-    }
-  }
-
-  function loadPrefs() {
-    const fallback = { theme: 'light', density: 'comfortable', filter: 'all' };
-    try {
-      const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
-      return {
-        theme: saved.theme === 'dark' ? 'dark' : 'light',
-        density: saved.density === 'compact' ? 'compact' : 'comfortable',
-        filter: ['all', 'todo', 'done'].indexOf(saved.filter) >= 0 ? saved.filter : 'all'
-      };
-    } catch (error) {
-      return fallback;
-    }
-  }
-
-  function savePrefs() {
-    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (error) {}
-  }
-
-  function saveLocal() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(courses));
-      localStorage.setItem(TIME_KEY, String(state.updatedAt));
-    } catch (error) {
-      toast('Could not save in this browser');
-    }
-  }
-
-  function touch() {
-    state.updatedAt = Date.now();
-    saveLocal();
-    scheduleSync();
-  }
-
-  function setSync(name) {
-    const labels = { offline: 'Offline', saving: 'Saving…', synced: 'Synced' };
-    syncEl.className = 'sync ' + name;
-    syncEl.title = name === 'synced' ? 'Saved to Vercel' : (name === 'saving' ? 'Saving to Vercel' : 'Local storage only');
-    syncEl.querySelector('span').textContent = labels[name];
-  }
-
-  async function pushSync() {
-    if (pushing || !sessionEmail) return;
-    if (!navigator.onLine) { setSync('offline'); return; }
-    pushing = true;
-    setSync('saving');
-    try {
-      const response = await fetch('/api/progress', {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ courses: courses, updatedAt: state.updatedAt })
-      });
-      if (response.status === 401) {
-        showGate('Your session expired. Request a new sign-in link.', 'error');
-        return;
-      }
-      if (!response.ok) throw new Error('sync failed');
-      setSync('synced');
-    } catch (error) {
-      setSync('offline');
-    } finally {
-      pushing = false;
-    }
-  }
-
-  function scheduleSync() {
-    setSync('saving');
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(pushSync, 500);
-  }
-
-  function setGateMessage(message, kind) {
-    gateStatus.textContent = message || '';
-    gateStatus.className = 'gate-status' + (kind ? ' ' + kind : '');
-  }
-
-  function showGate(message, kind) {
-    sessionEmail = '';
-    accountModal.hidden = true;
-    appShell.hidden = true;
-    authGate.hidden = false;
-    gateForm.hidden = false;
-    gateCopy.textContent = 'Sign in with your email to open your courses and reminders.';
-    gateRetry.hidden = true;
-    setGateMessage(message, kind);
-    gateEmail.focus();
-  }
-
-  function showApp() {
-    authGate.hidden = true;
-    appShell.hidden = false;
-  }
-
-  async function loadProgress() {
-    try {
-      const response = await fetch('/api/progress', { cache: 'no-store' });
-      if (response.status === 401) {
-        showGate('Your session expired. Request a new sign-in link.', 'error');
-        return;
-      }
-      if (!response.ok) throw new Error('sync unavailable');
-      const remote = await response.json();
-      if (remote.updatedAt > state.updatedAt) {
-        courses = normalize(remote.courses);
-        state.updatedAt = remote.updatedAt;
-        saveLocal();
-        render();
-        toast('Loaded synced progress');
-      } else if (!remote.updatedAt && courses.length) {
-        await pushSync();
-      }
-      setSync('synced');
-    } catch (error) {
-      setSync('offline');
-    }
-  }
-
-  async function initAuth() {
-    authGate.hidden = false;
-    appShell.hidden = true;
-    try {
-      const auth = await fetch('/api/auth/me', { cache: 'no-store' });
-      if (auth.status === 401) {
-        const message = authNotice === 'expired'
-          ? 'That sign-in link expired. Request a new one.'
-          : (authNotice === 'error' ? 'That sign-in link could not be used. Request a new one.' : '');
-        showGate(message, message ? 'error' : '');
-        return;
-      }
-      if (!auth.ok) throw new Error('auth unavailable');
-      const me = await auth.json();
-      if (!me || !me.email) {
-        showGate();
-        return;
-      }
-      sessionEmail = me.email;
-      showApp();
-      if (authNotice === 'success') toast('Signed in');
-      await loadProgress();
-    } catch (error) {
-      showGate('Could not reach the server. Check your connection and try again.', 'error');
-      gateRetry.hidden = false;
-      setSync('offline');
-    }
-  }
-
-  function toast(message) {
-    const el = document.getElementById('toast');
-    el.textContent = message;
-    el.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);
-  }
-
-  function findCourse(id) {
-    return courses.find(function (course) { return course.id === id; });
-  }
-
-  function percent(course) {
-    return course.topics.length ? Math.round(course.topics.filter(function (t) { return t.done; }).length / course.topics.length * 100) : 0;
-  }
-
-  function totals() {
-    const all = courses.reduce(function (sum, course) { return sum + course.topics.length; }, 0);
-    const done = courses.reduce(function (sum, course) {
-      return sum + course.topics.filter(function (t) { return t.done; }).length;
-    }, 0);
-    return { all: all, done: done, percent: all ? Math.round(done / all * 100) : 0 };
-  }
-
-  function buildTicks() {
-    const group = document.getElementById('dial-ticks');
-    for (let i = 0; i < 48; i++) {
-      const angle = (i * 7.5 - 90) * Math.PI / 180;
-      const major = i % 4 === 0;
-      const inner = 69;
-      const outer = major ? 76 : 72;
-      const line = document.createElementNS(SVG_NS, 'line');
-      line.setAttribute('x1', (80 + Math.cos(angle) * inner).toFixed(2));
-      line.setAttribute('y1', (80 + Math.sin(angle) * inner).toFixed(2));
-      line.setAttribute('x2', (80 + Math.cos(angle) * outer).toFixed(2));
-      line.setAttribute('y2', (80 + Math.sin(angle) * outer).toFixed(2));
-      line.setAttribute('class', major ? 'tick major' : 'tick');
-      group.appendChild(line);
-    }
-    dialFill.style.strokeDasharray = CIRC.toFixed(2);
-  }
-
-  function updateDial(value) {
-    dialFill.style.strokeDashoffset = (CIRC * (1 - value / 100)).toFixed(2);
-    dialFill.style.opacity = value ? '1' : '0';
-  }
-
-  function updateOverall() {
-    const t = totals();
-    document.getElementById('overall-pct').textContent = t.percent + '%';
-    document.getElementById('overall-count').textContent = t.done + ' of ' + t.all + (t.all === 1 ? ' topic done' : ' topics done');
-    document.getElementById('overview-meta').textContent = courses.length
-      ? courses.length + (courses.length === 1 ? ' course tracked' : ' courses tracked')
-      : 'Add a course to begin.';
-    document.getElementById('course-count').textContent = courses.length;
-    document.getElementById('empty').hidden = courses.length > 0;
-    updateDial(t.percent);
-  }
-
-  function applyView() {
-    document.documentElement.dataset.theme = prefs.theme;
-    document.documentElement.classList.toggle('compact', prefs.density === 'compact');
-    const themeBtn = document.getElementById('theme-btn');
-    themeBtn.innerHTML = prefs.theme === 'dark' ? ICONS.sun : ICONS.moon;
-    themeBtn.setAttribute('aria-label', prefs.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
-    themeBtn.title = prefs.theme === 'dark' ? 'Light mode' : 'Dark mode';
-    const densityBtn = document.getElementById('density-btn');
-    densityBtn.innerHTML = prefs.density === 'compact' ? ICONS.wide : ICONS.rows;
-    densityBtn.setAttribute('aria-label', prefs.density === 'compact' ? 'Use comfortable layout' : 'Use compact layout');
-    densityBtn.title = prefs.density === 'compact' ? 'Comfortable layout' : 'Compact layout';
-    document.querySelectorAll('.filters button').forEach(function (button) {
-      button.classList.toggle('active', button.dataset.filter === prefs.filter);
-    });
-  }
-
-  function matches(topic, course, query, filter) {
-    if (filter === 'todo' && topic.done) return false;
-    if (filter === 'done' && !topic.done) return false;
-    if (!query) return true;
-    return topic.title.toLowerCase().indexOf(query) >= 0 || course.title.toLowerCase().indexOf(query) >= 0;
-  }
-
-  function applyFilters() {
-    const query = search.value.trim().toLowerCase();
-    const filter = prefs.filter;
-    let visibleCourses = 0;
-    Array.prototype.forEach.call(list.querySelectorAll('.course'), function (card) {
-      const course = findCourse(card.dataset.course);
-      if (!course) return;
-      const titleMatch = !query || course.title.toLowerCase().indexOf(query) >= 0;
-      let visibleTopics = 0;
-      Array.prototype.forEach.call(card.querySelectorAll('.topic'), function (row) {
-        const topic = course.topics.find(function (t) { return t.id === row.dataset.topicRow; });
-        const show = topic ? matches(topic, course, query, filter) : false;
-        row.hidden = !show;
-        if (show) visibleTopics++;
-      });
-      const showCourse = courses.length > 0 && (titleMatch || visibleTopics > 0);
-      card.hidden = !showCourse;
-      if (showCourse) visibleCourses++;
-    });
-    document.getElementById('no-matches').hidden = courses.length === 0 || visibleCourses > 0;
-  }
-
-  function updateCourseMeter(card, course) {
-    const value = percent(course);
-    const done = course.topics.filter(function (t) { return t.done; }).length;
-    card.querySelector('.count').textContent = done + '/' + course.topics.length;
-    card.querySelector('.mini-value').textContent = String(value);
-    const ring = card.querySelector('.mini-fill');
-    ring.style.strokeDasharray = MINI_CIRC.toFixed(2);
-    ring.style.strokeDashoffset = (MINI_CIRC * (1 - value / 100)).toFixed(2);
-    card.querySelector('.mini-ring').setAttribute('aria-label', value + '% complete');
-    applyFilters();
-  }
-
-  function topicRow(course, topic) {
-    return '<li class="topic' + (topic.done ? ' is-done' : '') + '" data-topic-row="' + esc(topic.id) + '">' +
-      '<label>' +
-        '<input type="checkbox" data-course="' + esc(course.id) + '" data-topic="' + esc(topic.id) + '"' + (topic.done ? ' checked' : '') + '>' +
-        '<span class="topic-text">' + esc(topic.title) + '</span>' +
-      '</label>' +
-      '<span class="topic-actions">' +
-        '<button type="button" class="icon-btn" data-action="topic-up" data-course="' + esc(course.id) + '" data-topic="' + esc(topic.id) + '" aria-label="Move topic up" title="Move up">' + ICONS.up + '</button>' +
-        '<button type="button" class="icon-btn" data-action="topic-down" data-course="' + esc(course.id) + '" data-topic="' + esc(topic.id) + '" aria-label="Move topic down" title="Move down">' + ICONS.down + '</button>' +
-        '<button type="button" class="icon-btn" data-action="topic-rename" data-course="' + esc(course.id) + '" data-topic="' + esc(topic.id) + '" aria-label="Edit topic" title="Edit topic">' + ICONS.pencil + '</button>' +
-        '<button type="button" class="icon-btn danger" data-action="delete-topic" data-course="' + esc(course.id) + '" data-topic="' + esc(topic.id) + '" aria-label="Delete topic: ' + esc(topic.title) + '" title="Delete topic">' + ICONS.cross + '</button>' +
-      '</span>' +
-    '</li>';
-  }
-
-  function courseCard(course) {
-    const value = percent(course);
-    const done = course.topics.filter(function (t) { return t.done; }).length;
-    const topics = course.topics.map(function (topic) { return topicRow(course, topic); }).join('');
-    const offset = (MINI_CIRC * (1 - value / 100)).toFixed(2);
-    return '<article class="course' + (course.collapsed ? ' collapsed' : '') + '" data-course="' + esc(course.id) + '">' +
-      '<div class="course-head">' +
-        '<button type="button" class="icon-btn collapse" data-action="toggle-collapse" data-course="' + esc(course.id) + '" aria-label="' + (course.collapsed ? 'Expand' : 'Collapse') + ' course: ' + esc(course.title) + '" title="Collapse or expand">' + ICONS.chevron + '</button>' +
-        '<h3 class="course-title">' + esc(course.title) + '</h3>' +
-        '<span class="count">' + done + '/' + course.topics.length + '</span>' +
-        '<div class="mini-ring" role="img" aria-label="' + value + '% complete">' +
-          '<svg viewBox="0 0 44 44" aria-hidden="true"><circle class="mini-track" cx="22" cy="22" r="17"></circle><circle class="mini-fill" cx="22" cy="22" r="17" transform="rotate(-90 22 22)" style="stroke-dasharray:' + MINI_CIRC.toFixed(2) + ';stroke-dashoffset:' + offset + '"></circle></svg>' +
-          '<span class="mini-value">' + value + '</span>' +
-        '</div>' +
-        '<button type="button" class="icon-btn" data-action="course-up" data-course="' + esc(course.id) + '" aria-label="Move course up" title="Move up">' + ICONS.up + '</button>' +
-        '<button type="button" class="icon-btn" data-action="course-down" data-course="' + esc(course.id) + '" aria-label="Move course down" title="Move down">' + ICONS.down + '</button>' +
-        '<button type="button" class="icon-btn" data-action="rename-course" data-course="' + esc(course.id) + '" aria-label="Rename course: ' + esc(course.title) + '" title="Rename course">' + ICONS.pencil + '</button>' +
-        '<button type="button" class="icon-btn danger" data-action="delete-course" data-course="' + esc(course.id) + '" aria-label="Delete course: ' + esc(course.title) + '" title="Delete course">' + ICONS.cross + '</button>' +
-      '</div>' +
-      '<div class="course-body"' + (course.collapsed ? ' hidden' : '') + '>' +
-        (topics ? '<ul class="topics">' + topics + '</ul>' : '<p class="no-topics">No topics yet — add one below.</p>') +
-        '<div class="bulk-row">' +
-          '<button type="button" class="link-btn" data-action="mark-all" data-course="' + esc(course.id) + '">Mark all done</button>' +
-          '<button type="button" class="link-btn" data-action="reset-all" data-course="' + esc(course.id) + '">Reset</button>' +
-        '</div>' +
-        '<form class="add-topic" data-action="add-topic" data-course="' + esc(course.id) + '">' +
-          '<input class="text-input" type="text" name="topic" maxlength="120" placeholder="Add a topic" aria-label="New topic for ' + esc(course.title) + '" autocomplete="off" required>' +
-          '<button type="submit" class="btn btn-mini">Add</button>' +
-        '</form>' +
-      '</div>' +
-    '</article>';
-  }
-
-  function render() {
-    list.innerHTML = courses.map(courseCard).join('');
-    updateOverall();
-    applyFilters();
-  }
-
-  function focusTopicInput(courseId) {
-    const card = Array.prototype.find.call(list.querySelectorAll('.course'), function (el) {
-      return el.dataset.course === courseId;
-    });
-    if (card) card.querySelector('.add-topic input').focus();
-  }
-
-  function editInline(input, original, commit) {
-    let finished = false;
-    function finish(save) {
-      if (finished) return;
-      finished = true;
-      const value = input.value.trim();
-      if (save && value && value !== original) commit(value);
-      else render();
-    }
-    input.focus();
-    input.select();
-    input.addEventListener('keydown', function (event) {
-      if (event.key === 'Enter') { event.preventDefault(); finish(true); }
-      else if (event.key === 'Escape') { event.preventDefault(); finish(false); }
-    });
-    input.addEventListener('blur', function () { finish(true); });
-  }
-
-  function makeInput(value, label) {
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'rename-input';
-    input.maxLength = 120;
-    input.value = value;
-    input.setAttribute('aria-label', label);
-    return input;
-  }
-
-  function startCourseRename(card, course) {
-    const title = card.querySelector('.course-title');
-    if (!title) return;
-    const input = makeInput(course.title, 'Course name');
-    title.replaceWith(input);
-    editInline(input, course.title, function (value) {
-      course.title = value;
-      touch();
-      render();
-    });
-  }
-
-  function startTopicRename(row, course, topic) {
-    const text = row.querySelector('.topic-text');
-    if (!text) return;
-    const input = makeInput(topic.title, 'Topic name');
-    input.style.flex = '1';
-    text.replaceWith(input);
-    editInline(input, topic.title, function (value) {
-      topic.title = value;
-      touch();
-      render();
-    });
-  }
-
-  function moveItem(items, id, direction) {
-    const index = items.findIndex(function (item) { return item.id === id; });
-    const target = index + direction;
-    if (index < 0 || target < 0 || target >= items.length) return false;
-    const item = items.splice(index, 1)[0];
-    items.splice(target, 0, item);
-    return true;
-  }
-
-  function showNewCourse() {
-    newForm.hidden = false;
-    newInput.value = '';
-    newInput.focus();
-  }
-
-  function hideNewCourse() {
-    newForm.hidden = true;
-    document.getElementById('new-course-btn').focus();
-  }
-
-  document.getElementById('new-course-btn').addEventListener('click', showNewCourse);
-  document.getElementById('empty-new').addEventListener('click', showNewCourse);
-  document.getElementById('new-course-cancel').addEventListener('click', hideNewCourse);
-
-  newInput.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') { event.preventDefault(); hideNewCourse(); }
-  });
-
-  newForm.addEventListener('submit', function (event) {
-    event.preventDefault();
-    const title = newInput.value.trim();
-    if (!title) return;
-    const course = { id: uid(), title: title, collapsed: false, topics: [] };
-    courses.push(course);
-    newForm.hidden = true;
-    touch();
-    render();
-    focusTopicInput(course.id);
-  });
-
-  list.addEventListener('submit', function (event) {
-    const form = event.target.closest('form[data-action="add-topic"]');
-    if (!form) return;
-    event.preventDefault();
-    const course = findCourse(form.dataset.course);
-    const title = form.elements.topic.value.trim();
-    if (!course || !title) return;
-    course.collapsed = false;
-    course.topics.push({ id: uid(), title: title, done: false });
-    touch();
-    render();
-    focusTopicInput(course.id);
-  });
-
-  list.addEventListener('change', function (event) {
-    const checkbox = event.target;
-    if (!checkbox.matches || !checkbox.matches('input[type="checkbox"][data-topic]')) return;
-    const course = findCourse(checkbox.dataset.course);
-    if (!course) return;
-    const topic = course.topics.find(function (t) { return t.id === checkbox.dataset.topic; });
-    if (!topic) return;
-    topic.done = checkbox.checked;
-    checkbox.closest('.topic').classList.toggle('is-done', checkbox.checked);
-    updateCourseMeter(checkbox.closest('.course'), course);
-    updateOverall();
-    touch();
-  });
-
-  list.addEventListener('click', function (event) {
-    const button = event.target.closest('button[data-action]');
-    if (!button) return;
-    const course = findCourse(button.dataset.course);
-    if (!course) return;
-    const action = button.dataset.action;
-    const topic = course.topics.find(function (t) { return t.id === button.dataset.topic; });
-
-    if (action === 'toggle-collapse') {
-      course.collapsed = !course.collapsed;
-      touch();
-      render();
-    } else if (action === 'course-up' || action === 'course-down') {
-      if (moveItem(courses, course.id, action === 'course-up' ? -1 : 1)) { touch(); render(); }
-    } else if (action === 'topic-up' || action === 'topic-down') {
-      if (topic && moveItem(course.topics, topic.id, action === 'topic-up' ? -1 : 1)) { touch(); render(); }
-    } else if (action === 'rename-course') {
-      startCourseRename(button.closest('.course'), course);
-    } else if (action === 'topic-rename') {
-      if (topic) startTopicRename(button.closest('.topic'), course, topic);
-    } else if (action === 'delete-topic') {
-      if (!topic) return;
-      course.topics = course.topics.filter(function (t) { return t.id !== topic.id; });
-      touch();
-      render();
-    } else if (action === 'mark-all' || action === 'reset-all') {
-      course.topics.forEach(function (t) { t.done = action === 'mark-all'; });
-      touch();
-      render();
-    } else if (action === 'delete-course') {
-      if (window.confirm('Delete "' + course.title + '" and all its topics?')) {
-        courses = courses.filter(function (c) { return c.id !== course.id; });
-        touch();
-        render();
-      }
-    }
-  });
-
-  search.addEventListener('input', applyFilters);
-
-  document.querySelectorAll('.filters button').forEach(function (button) {
-    button.addEventListener('click', function () {
-      prefs.filter = button.dataset.filter;
-      savePrefs();
-      applyView();
-      applyFilters();
-    });
-  });
-
-  document.getElementById('expand-all').addEventListener('click', function () {
-    courses.forEach(function (course) { course.collapsed = false; });
-    touch();
-    render();
-  });
-
-  document.getElementById('collapse-all').addEventListener('click', function () {
-    courses.forEach(function (course) { course.collapsed = true; });
-    touch();
-    render();
-  });
-
-  document.getElementById('theme-btn').addEventListener('click', function () {
-    prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark';
-    savePrefs();
-    applyView();
-  });
-
-  document.getElementById('density-btn').addEventListener('click', function () {
-    prefs.density = prefs.density === 'compact' ? 'comfortable' : 'compact';
-    savePrefs();
-    applyView();
-  });
-
-  document.addEventListener('keydown', function (event) {
-    const tag = event.target.tagName;
-    const typing = tag === 'INPUT' || tag === 'TEXTAREA' || event.target.isContentEditable;
-    if (!accountModal.hidden) {
-      if (event.key === 'Escape') closeAccount();
-      return;
-    }
-    if (typing || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key === '/') { event.preventDefault(); search.focus(); }
-    else if (event.key.toLowerCase() === 'n') { event.preventDefault(); showNewCourse(); }
-    else if (event.key === 'Escape' && search.value) { search.value = ''; applyFilters(); }
-  });
-
-  document.getElementById('export-btn').addEventListener('click', function () {
-    const payload = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), courses: courses }, null, 2);
-    const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'syllabus-progress.json';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    toast('Progress exported');
-  });
-
-  document.getElementById('import-btn').addEventListener('click', function () { importFile.click(); });
-
-  importFile.addEventListener('change', function () {
-    const file = importFile.files && importFile.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function () {
-      let incoming;
-      try {
-        incoming = normalize(JSON.parse(String(reader.result)));
-      } catch (error) {
-        toast('That file is not a valid progress export');
-        importFile.value = '';
-        return;
-      }
-      if (window.confirm('Replace the current courses with ' + incoming.length + (incoming.length === 1 ? ' course' : ' courses') + ' from this file?')) {
-        courses = incoming;
-        touch();
-        render();
-        toast('Progress imported');
-      }
-      importFile.value = '';
-    };
-    reader.onerror = function () { toast('Could not read that file'); importFile.value = ''; };
-    reader.readAsText(file);
-  });
-
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('/sw.js').catch(function () {});
-    });
-  }
-
-  const installBtn = document.getElementById('install-btn');
-  let installPrompt = null;
-
-  window.addEventListener('beforeinstallprompt', function (event) {
-    event.preventDefault();
-    installPrompt = event;
-    installBtn.hidden = false;
-  });
-
-  window.addEventListener('appinstalled', function () { installBtn.hidden = true; });
-
-  if (!window.matchMedia('(display-mode: standalone)').matches) installBtn.hidden = false;
-
-  installBtn.addEventListener('click', async function () {
-    if (installPrompt) {
-      installPrompt.prompt();
-      await installPrompt.userChoice;
-      installPrompt = null;
-      installBtn.hidden = true;
-    } else {
-      toast('Browser menu → Install app, or Share → Add to Home Screen on iPhone');
-    }
-  });
-
-  async function loadSettings() {
-    try {
-      const response = await fetch('/api/settings', { cache: 'no-store' });
-      if (!response.ok) return;
-      const settings = await response.json();
-      document.getElementById('reminder-enabled').checked = settings.reminderEnabled;
-      document.getElementById('reminder-email').value = settings.reminderEmail || sessionEmail;
-      document.getElementById('reminder-subject').value = settings.reminderSubject || '';
-      document.getElementById('reminder-time').value = settings.reminderTime || '12:35';
-      document.getElementById('reminder-timezone').value = settings.timezone || 'Africa/Accra';
-    } catch (error) {
-      toast('Could not load reminder settings');
-    }
-  }
-
-  function openAccount() {
-    if (!sessionEmail) {
-      showGate();
-      return;
-    }
-    authSignin.hidden = true;
-    authSettings.hidden = false;
-    document.getElementById('account-email-label').textContent = 'Signed in as ' + sessionEmail;
-    loadSettings();
-    accountModal.hidden = false;
-    document.getElementById('reminder-email').focus();
-  }
-
-  function closeAccount() {
-    accountModal.hidden = true;
-  }
-
-  accountBtn.addEventListener('click', openAccount);
-
-  document.getElementById('account-close').addEventListener('click', closeAccount);
-
-  accountModal.addEventListener('click', function (event) {
-    if (event.target === accountModal) closeAccount();
-  });
-
-  gateForm.addEventListener('submit', async function (event) {
-    event.preventDefault();
-    const email = gateEmail.value.trim();
-    if (!email) return;
-    gateSubmit.disabled = true;
-    gateSubmit.textContent = 'Sending…';
-    setGateMessage('Sending sign-in link…');
-    try {
-      const response = await fetch('/api/auth/request', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email })
-      });
-      if (!response.ok) throw new Error('request failed');
-      setGateMessage('Check your inbox. The link expires in 10 minutes. If it is not there, check spam.', 'ok');
-      gateSubmit.textContent = 'Send another link';
-    } catch (error) {
-      setGateMessage('Could not send the link. Check your connection and try again.', 'error');
-      gateSubmit.textContent = 'Send sign-in link';
-    } finally {
-      gateSubmit.disabled = false;
-    }
-  });
-
-  gateRetry.addEventListener('click', function () {
-    setGateMessage('Checking your session…');
-    initAuth();
-  });
-
-  document.getElementById('auth-form').addEventListener('submit', async function (event) {
-    event.preventDefault();
-    const button = this.querySelector('button[type=submit]');
-    const email = document.getElementById('auth-email').value.trim();
-    button.disabled = true;
-    try {
-      const response = await fetch('/api/auth/request', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email })
-      });
-      if (!response.ok) throw new Error('request failed');
-      toast('Check your email for a sign-in link');
-      document.getElementById('auth-email').value = '';
-    } catch (error) {
-      toast('Could not send the sign-in link');
-    } finally {
-      button.disabled = false;
-    }
-  });
-
-  document.getElementById('settings-form').addEventListener('submit', async function (event) {
-    event.preventDefault();
-    const button = this.querySelector('button[type=submit]');
-    button.disabled = true;
-    try {
-      const response = await fetch('/api/settings', {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          reminderEnabled: document.getElementById('reminder-enabled').checked,
-          reminderEmail: document.getElementById('reminder-email').value.trim(),
-          reminderSubject: document.getElementById('reminder-subject').value.trim(),
-          reminderTime: document.getElementById('reminder-time').value,
-          timezone: document.getElementById('reminder-timezone').value.trim()
-        })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'save failed');
-      toast('Reminder settings saved');
-    } catch (error) {
-      toast(error.message || 'Could not save settings');
-    } finally {
-      button.disabled = false;
-    }
-  });
-
-  document.getElementById('signout-btn').addEventListener('click', async function () {
-    try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-    } catch (error) {}
-    sessionEmail = '';
-    authSettings.hidden = true;
-    authSignin.hidden = false;
-    document.getElementById('account-email-label').textContent = '';
-    closeAccount();
-    setSync('offline');
-    showGate('You are signed out. Request a new link to sign back in.', 'ok');
-    toast('Signed out');
-  });
-
-  const authResult = new URLSearchParams(location.search).get('auth');
-  authNotice = authResult || '';
-  if (authResult) history.replaceState({}, '', location.pathname);
-
-  buildTicks();
-  applyView();
-  render();
-  initAuth();
-})();
-</script>
+<script src="/app.js" defer></script>
 </body>
 </html>
