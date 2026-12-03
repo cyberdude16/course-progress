@@ -3,6 +3,7 @@ import { BlobNotFoundError, del, get, list, put } from '@vercel/blob';
 export async function readJson(key, fallback = null) {
   try {
     const file = await get(key, { access: 'private' });
+    if (!file) return fallback;
     const text = await new Response(file.stream).text();
     return JSON.parse(text);
   } catch (error) {
