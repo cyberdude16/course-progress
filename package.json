@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@vercel/blob": "^2.9.0",
+    "@vercel/functions": "^3.12.1",
     "@vercel/schedules": "^0.0.3"
   },
   "overrides": {

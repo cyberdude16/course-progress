@@ -1,8 +1,8 @@
-import { get } from '@vercel/blob';
+import { metric } from '@vercel/functions';
 import { handleSchedule } from '@vercel/schedules';
+import { listKeys, readJson, writeJson } from './lib/blob.js';
 
-const KEY = 'syllabus-progress.json';
-const MAX_AGE_MS = 60 * 60 * 1000;
+const MAX_AGE_MS = 30 * 60 * 1000;
 
 function esc(value) {
   return String(value).replace(/[&<>"']/g, function (ch) {
@@ -41,49 +41,89 @@ export function buildReminder(courses) {
   return { count: count, text: lines.join('\n'), html: html };
 }
 
-async function readCourses() {
-  const file = await get(KEY, { access: 'private' });
-  if (!file) return [];
-  const text = await new Response(file.stream).text();
-  const data = JSON.parse(text);
-  return Array.isArray(data.courses) ? data.courses : [];
+export function localTime(date, timezone) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(date).reduce(function (result, part) {
+    if (part.type !== 'literal') result[part.type] = part.value;
+    return result;
+  }, {});
+  return {
+    date: parts.year + '-' + parts.month + '-' + parts.day,
+    minutes: Number(parts.hour) * 60 + Number(parts.minute)
+  };
+}
+
+function targetMinutes(value) {
+  const parts = String(value || '12:35').split(':');
+  return Number(parts[0]) * 60 + Number(parts[1]);
 }
 
 export const POST = handleSchedule(async function (metadata) {
+  const startedAt = performance.now();
   if (Date.now() - metadata.scheduledAt.getTime() > MAX_AGE_MS) {
     console.log('Skipping stale reminder ' + metadata.executionId);
     return;
   }
 
   const apiKey = process.env.RESEND_API_KEY;
-  const to = process.env.REMINDER_TO;
-  if (!apiKey || !to) throw new Error('RESEND_API_KEY and REMINDER_TO must be configured');
+  const from = process.env.REMINDER_FROM || 'onboarding@resend.dev';
+  if (!apiKey) throw new Error('RESEND_API_KEY must be configured');
 
-  const reminder = buildReminder(await readCourses());
-  if (!reminder) {
-    console.log('No pending topics; skipping reminder');
-    return;
+  const keys = await listKeys('u/');
+  const settingsKeys = keys.filter(function (key) { return /^u\/[^/]+\/settings\.json$/.test(key); });
+  metric('reminder.users_checked', settingsKeys.length);
+
+  for (const settingsKey of settingsKeys) {
+    const match = settingsKey.match(/^u\/([^/]+)\/settings\.json$/);
+    if (!match) continue;
+    const userId = match[1];
+    const settings = await readJson(settingsKey);
+    if (!settings || settings.reminderEnabled === false) continue;
+
+    const now = localTime(new Date(), settings.timezone || 'Africa/Accra');
+    if (now.minutes < targetMinutes(settings.reminderTime)) continue;
+    if (settings.lastSentDate === now.date) continue;
+
+    const progress = await readJson('u/' + userId + '/progress.json');
+    const reminder = buildReminder(progress && progress.courses);
+    if (!reminder) continue;
+
+    try {
+      const response = await fetch(process.env.RESEND_API_URL || 'https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          authorization: 'Bearer ' + apiKey,
+          'content-type': 'application/json',
+          'idempotency-key': 'reminder-' + userId + '-' + now.date
+        },
+        body: JSON.stringify({
+          from,
+          to: [settings.reminderEmail],
+          subject: settings.reminderSubject || 'Your syllabus has pending topics',
+          text: reminder.text,
+          html: reminder.html
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Resend rejected the reminder (' + response.status + ')');
+      }
+
+      await writeJson(settingsKey, { ...settings, lastSentDate: now.date });
+      metric('reminder.sent', 1, { outcome: 'success' });
+      console.log('Reminder sent to ' + settings.reminderEmail + ' with ' + reminder.count + ' pending topics');
+    } catch (error) {
+      metric('reminder.sent', 1, { outcome: 'error' });
+      console.error('Reminder failed for ' + userId, error);
+    }
   }
 
-  const response = await fetch(process.env.RESEND_API_URL || 'https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      authorization: 'Bearer ' + apiKey,
-      'content-type': 'application/json',
-      'idempotency-key': 'reminder-' + metadata.executionId
-    },
-    body: JSON.stringify({
-      from: 'onboarding@resend.dev',
-      to: [to],
-      subject: reminder.count + (reminder.count === 1 ? ' topic' : ' topics') + ' left in your syllabus',
-      text: reminder.text,
-      html: reminder.html
-    })
-  });
-
-  if (!response.ok) {
-    throw new Error('Resend rejected the reminder (' + response.status + '): ' + await response.text());
-  }
-
-  console.log('Reminder sent to ' + to + ' with ' + reminder.count + ' pending topics');
+  metric('reminder.duration_ms', performance.now() - startedAt);
 });

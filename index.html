@@ -597,6 +597,40 @@
     .footer .kbd { display: none; }
   }
 
+  .modal {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(10, 22, 17, .45);
+    z-index: 20;
+  }
+
+  .modal-card {
+    position: relative;
+    width: min(420px, 100%);
+    max-height: 90vh;
+    overflow: auto;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 18px 50px rgba(8, 24, 17, .22);
+  }
+
+  .modal-card h2 { margin: 0 0 6px; font-size: 17px; }
+  .modal-card > div > p { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+  .modal-close { position: absolute; top: 10px; right: 10px; font-size: 18px; line-height: 1; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+  .field label { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .field input { width: 100%; }
+  .field.check { flex-direction: row; align-items: center; gap: 9px; }
+  .field.check input { width: auto; }
+  .field.check label { letter-spacing: 0; text-transform: none; font-size: 13px; color: var(--ink); }
+  .signout { margin-top: 14px; }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
   }
@@ -643,6 +677,7 @@
     <button type="button" id="export-btn" class="link-btn">Export</button>
     <button type="button" id="import-btn" class="link-btn">Import</button>
     <button type="button" id="install-btn" class="link-btn" hidden>Install app</button>
+    <button type="button" id="account-btn" class="link-btn">Account</button>
     <input type="file" id="import-file" accept=".json,application/json" hidden>
   </div>
 
@@ -681,6 +716,51 @@
   </footer>
 </div>
 
+<div id="account-modal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="account-title">
+    <button type="button" id="account-close" class="icon-btn modal-close" aria-label="Close account panel">×</button>
+    <div id="auth-signin">
+      <h2 id="account-title">Sign in</h2>
+      <p>Enter your email and we’ll send a sign-in link. An account enables cloud sync and daily reminders.</p>
+      <form id="auth-form">
+        <div class="field">
+          <label for="auth-email">Email</label>
+          <input id="auth-email" class="text-input" type="email" required autocomplete="email">
+        </div>
+        <button type="submit" class="btn btn-primary">Send sign-in link</button>
+      </form>
+    </div>
+    <div id="auth-settings" hidden>
+      <h2>Your account</h2>
+      <p id="account-email-label"></p>
+      <form id="settings-form">
+        <div class="field check">
+          <input id="reminder-enabled" type="checkbox">
+          <label for="reminder-enabled">Daily reminder email</label>
+        </div>
+        <div class="field">
+          <label for="reminder-email">Send reminder to</label>
+          <input id="reminder-email" class="text-input" type="email" required>
+        </div>
+        <div class="field">
+          <label for="reminder-subject">Email subject</label>
+          <input id="reminder-subject" class="text-input" type="text" maxlength="120" required>
+        </div>
+        <div class="field">
+          <label for="reminder-time">Reminder time</label>
+          <input id="reminder-time" class="text-input" type="time" required>
+        </div>
+        <div class="field">
+          <label for="reminder-timezone">Timezone</label>
+          <input id="reminder-timezone" class="text-input" type="text" required autocomplete="off">
+        </div>
+        <button type="submit" class="btn btn-primary">Save settings</button>
+      </form>
+      <button type="button" id="signout-btn" class="link-btn signout">Sign out</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -701,6 +781,10 @@
   const importFile = document.getElementById('import-file');
   const search = document.getElementById('search');
   const syncEl = document.getElementById('sync-status');
+  const accountBtn = document.getElementById('account-btn');
+  const accountModal = document.getElementById('account-modal');
+  const authSignin = document.getElementById('auth-signin');
+  const authSettings = document.getElementById('auth-settings');
 
   const ICONS = {
     pencil: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l.6-3.1 6.5-6.5 2.5 2.5-6.5 6.5L3 13z"/><path d="M9.6 3.9l2.5 2.5"/></svg>',
@@ -717,6 +801,7 @@
   let courses = loadCourses();
   let prefs = loadPrefs();
   let state = { updatedAt: Number(localStorage.getItem(TIME_KEY)) || 0 };
+  let sessionEmail = '';
   let saveTimer;
   let pushing = false;
   let toastTimer;
@@ -801,7 +886,7 @@
   }
 
   async function pushSync() {
-    if (pushing) return;
+    if (pushing || !sessionEmail) return;
     if (!navigator.onLine) { setSync('offline'); return; }
     pushing = true;
     setSync('saving');
@@ -828,6 +913,11 @@
 
   async function initSync() {
     try {
+      const auth = await fetch('/api/auth/me', { cache: 'no-store' });
+      if (!auth.ok) { setSync('offline'); return; }
+      const me = await auth.json();
+      sessionEmail = me.email;
+
       const response = await fetch('/api/progress', { cache: 'no-store' });
       if (!response.ok) throw new Error('sync unavailable');
       const remote = await response.json();
@@ -837,8 +927,8 @@
         saveLocal();
         render();
         toast('Loaded synced progress');
-      } else if (!remote.updatedAt) {
-        scheduleSync();
+      } else if (!remote.updatedAt && courses.length) {
+        await pushSync();
       }
       setSync('synced');
     } catch (error) {
@@ -1220,6 +1310,10 @@
   document.addEventListener('keydown', function (event) {
     const tag = event.target.tagName;
     const typing = tag === 'INPUT' || tag === 'TEXTAREA' || event.target.isContentEditable;
+    if (!accountModal.hidden) {
+      if (event.key === 'Escape') closeAccount();
+      return;
+    }
     if (typing || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === '/') { event.preventDefault(); search.focus(); }
     else if (event.key.toLowerCase() === 'n') { event.preventDefault(); showNewCourse(); }
@@ -1295,6 +1389,114 @@
       toast('Browser menu → Install app, or Share → Add to Home Screen on iPhone');
     }
   });
+
+  async function loadSettings() {
+    try {
+      const response = await fetch('/api/settings', { cache: 'no-store' });
+      if (!response.ok) return;
+      const settings = await response.json();
+      document.getElementById('reminder-enabled').checked = settings.reminderEnabled;
+      document.getElementById('reminder-email').value = settings.reminderEmail || sessionEmail;
+      document.getElementById('reminder-subject').value = settings.reminderSubject || '';
+      document.getElementById('reminder-time').value = settings.reminderTime || '12:35';
+      document.getElementById('reminder-timezone').value = settings.timezone || 'Africa/Accra';
+    } catch (error) {
+      toast('Could not load reminder settings');
+    }
+  }
+
+  function openAccount() {
+    if (sessionEmail) {
+      authSignin.hidden = true;
+      authSettings.hidden = false;
+      document.getElementById('account-email-label').textContent = 'Signed in as ' + sessionEmail;
+      loadSettings();
+    } else {
+      authSettings.hidden = true;
+      authSignin.hidden = false;
+    }
+    accountModal.hidden = false;
+    const focusTarget = sessionEmail ? document.getElementById('reminder-email') : document.getElementById('auth-email');
+    focusTarget.focus();
+  }
+
+  function closeAccount() {
+    accountModal.hidden = true;
+  }
+
+  accountBtn.addEventListener('click', openAccount);
+
+  document.getElementById('account-close').addEventListener('click', closeAccount);
+
+  accountModal.addEventListener('click', function (event) {
+    if (event.target === accountModal) closeAccount();
+  });
+
+  document.getElementById('auth-form').addEventListener('submit', async function (event) {
+    event.preventDefault();
+    const button = this.querySelector('button[type=submit]');
+    const email = document.getElementById('auth-email').value.trim();
+    button.disabled = true;
+    try {
+      const response = await fetch('/api/auth/request', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      if (!response.ok) throw new Error('request failed');
+      toast('Check your email for a sign-in link');
+      document.getElementById('auth-email').value = '';
+    } catch (error) {
+      toast('Could not send the sign-in link');
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById('settings-form').addEventListener('submit', async function (event) {
+    event.preventDefault();
+    const button = this.querySelector('button[type=submit]');
+    button.disabled = true;
+    try {
+      const response = await fetch('/api/settings', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          reminderEnabled: document.getElementById('reminder-enabled').checked,
+          reminderEmail: document.getElementById('reminder-email').value.trim(),
+          reminderSubject: document.getElementById('reminder-subject').value.trim(),
+          reminderTime: document.getElementById('reminder-time').value,
+          timezone: document.getElementById('reminder-timezone').value.trim()
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'save failed');
+      toast('Reminder settings saved');
+    } catch (error) {
+      toast(error.message || 'Could not save settings');
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById('signout-btn').addEventListener('click', async function () {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch (error) {}
+    sessionEmail = '';
+    authSettings.hidden = true;
+    authSignin.hidden = false;
+    document.getElementById('account-email-label').textContent = '';
+    closeAccount();
+    setSync('offline');
+    toast('Signed out');
+  });
+
+  const authResult = new URLSearchParams(location.search).get('auth');
+  if (authResult === 'success') toast('Signed in');
+  else if (authResult === 'expired') toast('Sign-in link expired');
+  else if (authResult === 'error') toast('Could not sign in');
+  if (authResult) history.replaceState({}, '', location.pathname);
 
   buildTicks();
   applyView();

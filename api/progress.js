@@ -1,23 +1,37 @@
-import { get, put } from '@vercel/blob';
+import { metric } from '@vercel/functions';
+import { normalizeEmail, requireAuth, userIdFor } from './lib/auth.js';
+import { readJson, writeJson } from './lib/blob.js';
+import { readJson as readBody, send } from './lib/http.js';
 
-const KEY = 'syllabus-progress.json';
+const LEGACY_KEY = 'syllabus-progress.json';
 
-function send(res, status, body) {
-  res.statusCode = status;
-  res.setHeader('content-type', 'application/json; charset=utf-8');
-  res.end(JSON.stringify(body));
+function progressKey(userId) {
+  return 'u/' + userId + '/progress.json';
+}
+
+async function ownerEmail() {
+  return normalizeEmail(process.env.REMINDER_TO || '');
 }
 
 export default async function handler(req, res) {
+  const session = requireAuth(req, res);
+  if (!session) return;
+
+  const userId = userIdFor(session.email);
+  const key = progressKey(userId);
+
   try {
     if (req.method === 'GET') {
-      const file = await get(KEY, { access: 'private' });
-      if (!file) {
-        send(res, 200, { courses: [], updatedAt: 0 });
-        return;
+      let data = await readJson(key);
+      if (!data && session.email === await ownerEmail()) {
+        const legacy = await readJson(LEGACY_KEY);
+        if (legacy && Array.isArray(legacy.courses)) {
+          data = { courses: legacy.courses, updatedAt: Number(legacy.updatedAt) || 0 };
+          await writeJson(key, data);
+        }
       }
-      const text = await new Response(file.stream).text();
-      const data = JSON.parse(text);
+      data = data || { courses: [], updatedAt: 0 };
+      metric('progress.read', 1, { outcome: 'success' });
       send(res, 200, {
         courses: Array.isArray(data.courses) ? data.courses : [],
         updatedAt: Number(data.updatedAt) || 0
@@ -26,19 +40,18 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'PUT') {
-      let raw = '';
-      for await (const chunk of req) raw += chunk;
-      const data = JSON.parse(raw || '{}');
-      if (!Array.isArray(data.courses)) {
+      const body = await readBody(req);
+      if (!Array.isArray(body.courses)) {
         send(res, 400, { error: 'courses must be an array' });
         return;
       }
-      const updatedAt = Number(data.updatedAt) || Date.now();
-      await put(
-        KEY,
-        JSON.stringify({ courses: data.courses, updatedAt }),
-        { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' }
-      );
+      if (body.courses.length > 500) {
+        send(res, 400, { error: 'too many courses' });
+        return;
+      }
+      const updatedAt = Number(body.updatedAt) || Date.now();
+      await writeJson(key, { courses: body.courses, updatedAt });
+      metric('progress.saved', 1, { outcome: 'success' });
       send(res, 200, { ok: true, updatedAt });
       return;
     }
@@ -47,6 +60,7 @@ export default async function handler(req, res) {
     send(res, 405, { error: 'Method not allowed' });
   } catch (error) {
     console.error(error);
+    metric(req.method === 'PUT' ? 'progress.saved' : 'progress.read', 1, { outcome: 'error' });
     send(res, 500, { error: 'Storage request failed' });
   }
 }

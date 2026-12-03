@@ -7,8 +7,8 @@
   },
   "schedules": {
     "daily-syllabus-reminder": {
-      "schedule": "35 12 * * *",
-      "timezone": "Africa/Accra",
+      "schedule": "*/15 * * * *",
+      "timezone": "UTC",
       "function": "api/reminder"
     }
   },
