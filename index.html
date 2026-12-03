@@ -597,6 +597,38 @@
     .footer .kbd { display: none; }
   }
 
+  .auth-gate {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    overflow: auto;
+    background: var(--bg);
+    z-index: 40;
+  }
+
+  .gate-card {
+    width: min(400px, 100%);
+    padding: 26px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: 0 18px 50px rgba(8, 24, 17, .14);
+  }
+
+  .gate-brand { margin-bottom: 22px; }
+  .gate-brand h1 { font-size: 16px; }
+  .gate-card h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -.03em; }
+  .gate-card > p { margin: 0 0 18px; color: var(--muted); font-size: 13.5px; }
+  .gate-form .btn { width: 100%; margin-top: 4px; padding: 10px 14px; }
+  .gate-form .btn:disabled { opacity: .65; cursor: wait; }
+  .gate-status { min-height: 20px; margin: 12px 0 0 !important; font-size: 12.5px !important; color: var(--muted) !important; }
+  .gate-status.ok { color: var(--accent-deep) !important; }
+  .gate-status.error { color: var(--danger) !important; }
+  .gate-retry { margin-top: 10px; }
+  .gate-note { margin: 18px 0 0 !important; padding-top: 14px; border-top: 1px solid var(--line-soft); font-size: 11.5px !important; color: var(--faint) !important; }
+
   .modal {
     position: fixed;
     inset: 0;
@@ -637,7 +669,28 @@
 </style>
 </head>
 <body>
-<div class="app">
+<div id="auth-gate" class="auth-gate">
+  <div class="gate-card">
+    <div class="brand gate-brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <h1>Syllabus</h1>
+    </div>
+    <h2>Sign in to continue</h2>
+    <p id="gate-copy">Checking your session…</p>
+    <form id="gate-form" class="gate-form" hidden>
+      <div class="field">
+        <label for="gate-email">Email</label>
+        <input id="gate-email" class="text-input" type="email" required autocomplete="email">
+      </div>
+      <button type="submit" id="gate-submit" class="btn btn-primary">Send sign-in link</button>
+    </form>
+    <p id="gate-status" class="gate-status" role="status" aria-live="polite"></p>
+    <button type="button" id="gate-retry" class="btn btn-quiet gate-retry" hidden>Retry connection</button>
+    <p class="gate-note">Only approved emails can sign in.</p>
+  </div>
+</div>
+
+<div id="app-shell" class="app" hidden>
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
@@ -785,6 +838,14 @@
   const accountModal = document.getElementById('account-modal');
   const authSignin = document.getElementById('auth-signin');
   const authSettings = document.getElementById('auth-settings');
+  const appShell = document.getElementById('app-shell');
+  const authGate = document.getElementById('auth-gate');
+  const gateForm = document.getElementById('gate-form');
+  const gateCopy = document.getElementById('gate-copy');
+  const gateStatus = document.getElementById('gate-status');
+  const gateRetry = document.getElementById('gate-retry');
+  const gateEmail = document.getElementById('gate-email');
+  const gateSubmit = document.getElementById('gate-submit');
 
   const ICONS = {
     pencil: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l.6-3.1 6.5-6.5 2.5 2.5-6.5 6.5L3 13z"/><path d="M9.6 3.9l2.5 2.5"/></svg>',
@@ -802,6 +863,7 @@
   let prefs = loadPrefs();
   let state = { updatedAt: Number(localStorage.getItem(TIME_KEY)) || 0 };
   let sessionEmail = '';
+  let authNotice = '';
   let saveTimer;
   let pushing = false;
   let toastTimer;
@@ -896,6 +958,10 @@
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ courses: courses, updatedAt: state.updatedAt })
       });
+      if (response.status === 401) {
+        showGate('Your session expired. Request a new sign-in link.', 'error');
+        return;
+      }
       if (!response.ok) throw new Error('sync failed');
       setSync('synced');
     } catch (error) {
@@ -911,14 +977,35 @@
     saveTimer = setTimeout(pushSync, 500);
   }
 
-  async function initSync() {
-    try {
-      const auth = await fetch('/api/auth/me', { cache: 'no-store' });
-      if (!auth.ok) { setSync('offline'); return; }
-      const me = await auth.json();
-      sessionEmail = me.email;
+  function setGateMessage(message, kind) {
+    gateStatus.textContent = message || '';
+    gateStatus.className = 'gate-status' + (kind ? ' ' + kind : '');
+  }
 
+  function showGate(message, kind) {
+    sessionEmail = '';
+    accountModal.hidden = true;
+    appShell.hidden = true;
+    authGate.hidden = false;
+    gateForm.hidden = false;
+    gateCopy.textContent = 'Sign in with your email to open your courses and reminders.';
+    gateRetry.hidden = true;
+    setGateMessage(message, kind);
+    gateEmail.focus();
+  }
+
+  function showApp() {
+    authGate.hidden = true;
+    appShell.hidden = false;
+  }
+
+  async function loadProgress() {
+    try {
       const response = await fetch('/api/progress', { cache: 'no-store' });
+      if (response.status === 401) {
+        showGate('Your session expired. Request a new sign-in link.', 'error');
+        return;
+      }
       if (!response.ok) throw new Error('sync unavailable');
       const remote = await response.json();
       if (remote.updatedAt > state.updatedAt) {
@@ -932,6 +1019,35 @@
       }
       setSync('synced');
     } catch (error) {
+      setSync('offline');
+    }
+  }
+
+  async function initAuth() {
+    authGate.hidden = false;
+    appShell.hidden = true;
+    try {
+      const auth = await fetch('/api/auth/me', { cache: 'no-store' });
+      if (auth.status === 401) {
+        const message = authNotice === 'expired'
+          ? 'That sign-in link expired. Request a new one.'
+          : (authNotice === 'error' ? 'That sign-in link could not be used. Request a new one.' : '');
+        showGate(message, message ? 'error' : '');
+        return;
+      }
+      if (!auth.ok) throw new Error('auth unavailable');
+      const me = await auth.json();
+      if (!me || !me.email) {
+        showGate();
+        return;
+      }
+      sessionEmail = me.email;
+      showApp();
+      if (authNotice === 'success') toast('Signed in');
+      await loadProgress();
+    } catch (error) {
+      showGate('Could not reach the server. Check your connection and try again.', 'error');
+      gateRetry.hidden = false;
       setSync('offline');
     }
   }
@@ -1406,18 +1522,16 @@
   }
 
   function openAccount() {
-    if (sessionEmail) {
-      authSignin.hidden = true;
-      authSettings.hidden = false;
-      document.getElementById('account-email-label').textContent = 'Signed in as ' + sessionEmail;
-      loadSettings();
-    } else {
-      authSettings.hidden = true;
-      authSignin.hidden = false;
+    if (!sessionEmail) {
+      showGate();
+      return;
     }
+    authSignin.hidden = true;
+    authSettings.hidden = false;
+    document.getElementById('account-email-label').textContent = 'Signed in as ' + sessionEmail;
+    loadSettings();
     accountModal.hidden = false;
-    const focusTarget = sessionEmail ? document.getElementById('reminder-email') : document.getElementById('auth-email');
-    focusTarget.focus();
+    document.getElementById('reminder-email').focus();
   }
 
   function closeAccount() {
@@ -1430,6 +1544,35 @@
 
   accountModal.addEventListener('click', function (event) {
     if (event.target === accountModal) closeAccount();
+  });
+
+  gateForm.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    const email = gateEmail.value.trim();
+    if (!email) return;
+    gateSubmit.disabled = true;
+    gateSubmit.textContent = 'Sending…';
+    setGateMessage('Sending sign-in link…');
+    try {
+      const response = await fetch('/api/auth/request', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      if (!response.ok) throw new Error('request failed');
+      setGateMessage('Check your inbox. The link expires in 10 minutes. If it is not there, check spam.', 'ok');
+      gateSubmit.textContent = 'Send another link';
+    } catch (error) {
+      setGateMessage('Could not send the link. Check your connection and try again.', 'error');
+      gateSubmit.textContent = 'Send sign-in link';
+    } finally {
+      gateSubmit.disabled = false;
+    }
+  });
+
+  gateRetry.addEventListener('click', function () {
+    setGateMessage('Checking your session…');
+    initAuth();
   });
 
   document.getElementById('auth-form').addEventListener('submit', async function (event) {
@@ -1489,19 +1632,18 @@
     document.getElementById('account-email-label').textContent = '';
     closeAccount();
     setSync('offline');
+    showGate('You are signed out. Request a new link to sign back in.', 'ok');
     toast('Signed out');
   });
 
   const authResult = new URLSearchParams(location.search).get('auth');
-  if (authResult === 'success') toast('Signed in');
-  else if (authResult === 'expired') toast('Sign-in link expired');
-  else if (authResult === 'error') toast('Could not sign in');
+  authNotice = authResult || '';
   if (authResult) history.replaceState({}, '', location.pathname);
 
   buildTicks();
   applyView();
   render();
-  initSync();
+  initAuth();
 })();
 </script>
 </body>
