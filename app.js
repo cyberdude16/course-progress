@@ -577,11 +577,15 @@
   }
 
   function renderUpNext() {
-    const items = [];
-    courses.forEach(function (c) {
-      const next = c.topics.find(function (t) { return !t.done; });
-      if (next && items.length < 5) items.push({ course: c, topic: next });
+    // One topic from each course first, then fill remaining slots in course order.
+    const LIMIT = 5;
+    const pending = courses.map(function (c) {
+      return c.topics.filter(function (t) { return !t.done; }).map(function (t) { return { course: c, topic: t }; });
     });
+    const items = [];
+    for (let round = 0; items.length < LIMIT && pending.some(function (p) { return p.length > round; }); round++) {
+      pending.forEach(function (p) { if (p[round] && items.length < LIMIT) items.push(p[round]); });
+    }
     const t = totals();
     $('upnext-list').innerHTML = items.map(function (item) {
       const tid = esc(item.topic.id);
