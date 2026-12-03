@@ -46,6 +46,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const saved = await readJson(key);
       const settings = { ...defaults(session.email), ...(saved || {}) };
+      if (!saved) await writeJson(key, { ...settings, lastSentDate: '' });
       send(res, 200, publicSettings(settings));
       return;
     }
